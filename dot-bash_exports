@@ -22,6 +22,9 @@ export PATH="$HOME/.local/bin:$HOME/go/bin:$HOME/src/git/scripts:$PATH"
 [[ -d "/Library/TeX/texbin" ]] && export PATH="$PATH:/Library/TeX/texbin"
 
 # ---- mise (per-repo tool versions; auto-activates on cd) ----
+# Trust .mise.toml files under ~/work and ~/personal without per-dir prompts.
+# Anywhere else still requires explicit `mise trust`.
+export MISE_TRUSTED_CONFIG_PATHS="$HOME/work:$HOME/personal:$HOME/src"
 command -v mise >/dev/null && eval "$(mise activate zsh)"
 
 # ---- SSH agent: auto-load passphraseless default keys ----
