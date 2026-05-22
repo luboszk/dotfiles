@@ -51,6 +51,10 @@ setopt hist_expire_dups_first
 setopt hist_ignore_dups
 setopt hist_verify
 
+# Silence zsh's line-editor beep (tab completion, vi-mode errors, etc.).
+# Programs that emit \a (e.g. Claude notifications) still bell through.
+unsetopt BEEP
+
 # completion using arrow keys (based on history)
 bindkey '^[[A' history-search-backward
 bindkey '^[[B' history-search-forward

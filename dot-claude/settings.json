@@ -28,16 +28,29 @@
     },
     "filesystem": {
       "allowWrite": [
+        "~/Library/Caches",
+
         "/tmp",
         "~/.cache/act",
         "~/.cache/actcache",
 
-        "~/Library/Caches/mise",
+        "~/.local/share/mise",
 
-        "~/Library/Caches/go-build",
-        "~/go/pkg/mod"
+        "~/go/pkg"
       ]
     }
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ -n \"$TMUX_PANE\" ] && tty=$(tmux display-message -t \"$TMUX_PANE\" -p '#{pane_tty}' 2>/dev/null) && printf '\\a' > \"$tty\" || true"
+          }
+        ]
+      }
+    ]
   },
   "effortLevel": "medium",
   "awaySummaryEnabled": false,
