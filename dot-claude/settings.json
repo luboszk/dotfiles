@@ -46,7 +46,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ -n \"$TMUX_PANE\" ] && tty=$(tmux display-message -t \"$TMUX_PANE\" -p '#{pane_tty}' 2>/dev/null) && printf '\\a' > \"$tty\" || true"
+            "command": "[ -n \"$TMUX_PANE\" ] && { tty=$(tmux display-message -t \"$TMUX_PANE\" -p '#{pane_tty}' 2>/dev/null); printf '\\a' > \"$tty\"; win=$(tmux display-message -t \"$TMUX_PANE\" -p '#I:#W'); tmux display-message -d 5000 \"[Claude] done in window $win\"; } || true"
           }
         ]
       }
