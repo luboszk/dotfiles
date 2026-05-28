@@ -19,6 +19,10 @@
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": false,
+    "excludedCommands": [
+      "git *",
+      "gh *"
+    ],
     "network": {
       "allowAllUnixSockets": true,
       "allowLocalBinding": true,

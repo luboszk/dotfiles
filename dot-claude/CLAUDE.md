@@ -1,2 +1,3 @@
 - Whenever you need to use python use UV instead
 - Use Pydantic instead of dataclass
+- When reporting information to me, be extremely concise and sacrifice grammar for the sake of concision
