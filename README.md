@@ -24,6 +24,7 @@ The script installs Xcode CLT, Homebrew, all tools via `Brewfile`, sets up tmux 
 | Editor (secondary) | Neovim + [NvChad](https://nvchad.com/) |
 | Git diffs | [delta](https://github.com/dandavison/delta) side-by-side |
 | File explorer | [yazi](https://github.com/sxyazi/yazi) |
+| macOS system defaults | `scripts/macos.sh` (declarative, drift-checked) |
 
 ## Platform engineering tools
 
@@ -164,6 +165,49 @@ To exclude a work-only extension from syncing to your personal machine, add it t
 ```json
 "settingsSync.ignoredExtensions": ["bazelbuild.vscode-bazel"]
 ```
+
+---
+
+## macOS system defaults (`scripts/macos.sh`)
+
+System-level settings that aren't files (Dock, Finder, keyboard, screenshots,
+screenshot hotkeys, clamshell sleep) are managed declaratively. The `SPEC`
+table at the top of `scripts/macos.sh` is the single source of truth — both
+commands read it, so the applier and the drift report can never disagree.
+
+```sh
+./scripts/macos.sh check    # read-only drift report vs the spec (exit 1 if drift)
+./scripts/macos.sh apply    # converge this machine to the spec
+```
+
+`bootstrap.sh` runs `apply` automatically (step 15). Run `check` any time to
+catch a machine that's drifted out of spec.
+
+### Clamshell mode (lid closed, on battery)
+
+Normal clamshell (AC power + external display + keyboard) needs no config.
+Running lid-closed **on battery / without an external display** requires
+disabling lid sleep, which needs sudo and is therefore opt-in:
+
+```sh
+CLAMSHELL=1 ./scripts/macos.sh apply     # runs: sudo pmset -a disablesleep 1
+CLAMSHELL=1 ./scripts/macos.sh check      # include it in the drift report
+```
+
+### Why ⌘⇧4 (screenshots) breaks on one machine
+
+The screenshot shortcuts live in `com.apple.symbolichotkeys` (IDs 28–31, 184),
+not in a normal `defaults` domain. A **missing** entry means macOS default =
+*enabled*; toggling the shortcut off in System Settings writes `enabled = 0`.
+`check` reads each ID and flags any that are `DISABLED`, and `apply` flips them
+back on (via PlistBuddy, without clobbering custom key combos) — which is the
+fix for the Intel laptop where ⌘⇧4 stopped firing.
+
+### Editing the spec
+
+Add a line to the `SPEC` heredoc: `domain | key | type | value`
+(`type` = `bool|int|float|string|path`). To discover a setting's domain/key,
+change it in System Settings, then diff: `defaults read com.apple.dock` etc.
 
 ---
 
