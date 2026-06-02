@@ -129,6 +129,12 @@ write_gitconfig_identity ~/.gitconfig-personal "personal"
 # 14. TPM plugins (needs ~/.tmux.conf in place, i.e. post-stow)
 ~/.tmux/plugins/tpm/bin/install_plugins
 
+# 15. macOS system defaults — converge this machine to the declarative spec
+# in scripts/macos.sh (Dock/Finder/keyboard/screenshots/screenshot-hotkeys).
+# Clamshell (lid-closed on battery) needs sudo, so it's opt-in: re-run with
+# CLAMSHELL=1 to enable it. Drift-check any time with: ./scripts/macos.sh check
+./scripts/macos.sh apply
+
 echo ""
 echo ">>> Bootstrap complete."
 echo ""
