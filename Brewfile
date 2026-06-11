@@ -5,6 +5,7 @@ tap "common-fate/granted"
 brew "git"            # brew git > macOS bundled (older version)
 brew "stow"
 brew "tmux"
+brew "herdr"          # terminal workspace manager for AI coding agents
 brew "neovim"
 brew "starship"
 brew "zinit"          # zsh plugin manager; fetches plugins from GitHub (not brew versions)
