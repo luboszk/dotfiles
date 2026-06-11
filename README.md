@@ -18,6 +18,7 @@ The script installs Xcode CLT, Homebrew, all tools via `Brewfile`, sets up tmux 
 |---|---|
 | Terminal | [WezTerm](https://wezfurlong.org/wezterm/) |
 | Multiplexer | tmux + TPM |
+| Agent orchestration | [Herdr](https://herdr.dev/) |
 | Shell | zsh + [zinit](https://github.com/zdharma-continuum/zinit) + [Starship](https://starship.rs/) |
 | Window manager | [Aerospace](https://github.com/nikitabobko/AeroSpace) |
 | Editor (primary) | VSCode — configured via built-in Settings Sync |

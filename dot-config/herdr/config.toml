@@ -1,0 +1,36 @@
+# Herdr workspace manager
+# Managed by GNU Stow as ~/.config/herdr/config.toml
+
+onboarding = false
+
+[theme]
+name = "catppuccin"
+
+[terminal]
+shell_mode = "auto"
+new_cwd = "follow"
+
+[keys]
+prefix = "ctrl+b"
+
+[ui]
+sidebar_width = 30
+sidebar_min_width = 22
+sidebar_max_width = 42
+mobile_width_threshold = 72
+mouse_capture = true
+redraw_on_focus_gained = false
+mouse_scroll_lines = 4
+confirm_close = true
+prompt_new_tab_name = false
+show_agent_labels_on_pane_borders = true
+agent_panel_scope = "all"
+
+[ui.toast]
+delivery = "herdr"
+
+[ui.sound]
+enabled = false
+
+[session]
+resume_agents_on_restore = true

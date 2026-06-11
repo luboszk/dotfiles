@@ -45,6 +45,54 @@
     }
   },
   "hooks": {
+    "PermissionRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/Users/luboszkosnik/.claude/hooks/herdr-agent-state.sh' blocked",
+            "timeout": 10
+          }
+        ],
+        "matcher": "*"
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/Users/luboszkosnik/.claude/hooks/herdr-agent-state.sh' working",
+            "timeout": 10
+          }
+        ],
+        "matcher": "*"
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/Users/luboszkosnik/.claude/hooks/herdr-agent-state.sh' release",
+            "timeout": 10
+          }
+        ],
+        "matcher": "*"
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/Users/luboszkosnik/.claude/hooks/herdr-agent-state.sh' idle",
+            "timeout": 10
+          }
+        ],
+        "matcher": "*"
+      }
+    ],
     "Stop": [
       {
         "hooks": [
@@ -53,6 +101,28 @@
             "command": "[ -n \"$TMUX_PANE\" ] && { tty=$(tmux display-message -t \"$TMUX_PANE\" -p '#{pane_tty}' 2>/dev/null); printf '\\a' > \"$tty\"; win=$(tmux display-message -t \"$TMUX_PANE\" -p '#I:#W'); tmux display-message -d 5000 \"[Claude] done in window $win\"; } || true"
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/Users/luboszkosnik/.claude/hooks/herdr-agent-state.sh' idle",
+            "timeout": 10
+          }
+        ],
+        "matcher": "*"
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash '/Users/luboszkosnik/.claude/hooks/herdr-agent-state.sh' working",
+            "timeout": 10
+          }
+        ],
+        "matcher": "*"
       }
     ]
   },
