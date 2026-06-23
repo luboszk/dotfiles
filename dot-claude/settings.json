@@ -1,4 +1,7 @@
 {
+  "env": {
+    "SHELL": "$(brew --prefix)/bin/bash"
+  },
   "permissions": {
     "allow": [
       "WebFetch(domain:registry.npmjs.org)",

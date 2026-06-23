@@ -3,6 +3,7 @@ tap "common-fate/granted"
 
 # ---- Foundational ----
 brew "git"            # brew git > macOS bundled (older version)
+brew "bash"           # modern bash 5.x > macOS bundled 3.2 (assoc arrays, ${var,,}, mapfile, globstar)
 brew "stow"
 brew "tmux"
 brew "herdr"          # terminal workspace manager for AI coding agents
