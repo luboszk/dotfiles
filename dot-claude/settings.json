@@ -7,7 +7,7 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus",
+  "model": "opus[1m]",
   "statusLine": {
     "type": "command",
     "command": "bash /Users/luboszkosnik/.claude/statusline-command.sh"
@@ -18,12 +18,12 @@
   "sandbox": {
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
-    "allowUnsandboxedCommands": false,
-    "excludedCommands": [
-      "git *",
-      "gh *"
-    ],
+    "allowUnsandboxedCommands": true,
     "network": {
+      "allowedDomains": [
+        "registry.terraform.io",
+        "registry.npmjs.org"
+      ],
       "allowAllUnixSockets": true,
       "allowLocalBinding": true,
       "allowMachLookup": [
@@ -33,102 +33,24 @@
     "filesystem": {
       "allowWrite": [
         "~/Library/Caches",
-
         "/tmp",
-        "~/.cache/act",
-        "~/.cache/actcache",
-
+        "~/.cache",
         "~/.local/share/mise",
-
-        "~/go/pkg"
+        "~/go/pkg",
+        "~/.claude/jobs"
       ]
-    }
-  },
-  "hooks": {
-    "PermissionRequest": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash '/Users/luboszkosnik/.claude/hooks/herdr-agent-state.sh' blocked",
-            "timeout": 10
-          }
-        ],
-        "matcher": "*"
-      }
-    ],
-    "PreToolUse": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash '/Users/luboszkosnik/.claude/hooks/herdr-agent-state.sh' working",
-            "timeout": 10
-          }
-        ],
-        "matcher": "*"
-      }
-    ],
-    "SessionEnd": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash '/Users/luboszkosnik/.claude/hooks/herdr-agent-state.sh' release",
-            "timeout": 10
-          }
-        ],
-        "matcher": "*"
-      }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash '/Users/luboszkosnik/.claude/hooks/herdr-agent-state.sh' idle",
-            "timeout": 10
-          }
-        ],
-        "matcher": "*"
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "[ -n \"$TMUX_PANE\" ] && { tty=$(tmux display-message -t \"$TMUX_PANE\" -p '#{pane_tty}' 2>/dev/null); printf '\\a' > \"$tty\"; win=$(tmux display-message -t \"$TMUX_PANE\" -p '#I:#W'); tmux display-message -d 5000 \"[Claude] done in window $win\"; } || true"
-          }
-        ]
-      },
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash '/Users/luboszkosnik/.claude/hooks/herdr-agent-state.sh' idle",
-            "timeout": 10
-          }
-        ],
-        "matcher": "*"
-      }
-    ],
-    "UserPromptSubmit": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash '/Users/luboszkosnik/.claude/hooks/herdr-agent-state.sh' working",
-            "timeout": 10
-          }
-        ],
-        "matcher": "*"
-      }
+    },
+    "excludedCommands": [
+      "git *",
+      "gh *",
+      "mise run e2e",
+      "mise e2e"
     ]
   },
   "effortLevel": "medium",
   "awaySummaryEnabled": false,
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
+  "theme": "custom:catppuccin-mocha",
   "skipAutoPermissionPrompt": true
 }
