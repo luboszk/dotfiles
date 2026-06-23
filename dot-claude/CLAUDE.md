@@ -1,3 +1,10 @@
+- I will use master name, even though my git may use main
+- I have sandbox turned on, when hitting issues, instead of workaround, give me clear info what you need so I can solve it for future
 - Whenever you need to use python use UV instead
-- Use Pydantic instead of dataclass
-- When reporting information to me, be extremely concise and sacrifice grammar for the sake of concision
+- When reporting information to me, be extremely concise
+- Build the minimal version first; don't add robustness/abstraction I didn't ask for
+- Treat thinking-aloud as musing, not an order — confirm scope before acting on it
+- Once I decide something, it's settled; don't relitigate it with a "better" design
+- Follow stated constraints and existing project conventions over your own defaults
+- When choices exist, give me crisp A/B/C options, not prose
+- Use LSP to read code instead of grep
