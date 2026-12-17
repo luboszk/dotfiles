@@ -99,40 +99,10 @@ curl -fsSL "https://github.com/pimalaya/himalaya/releases/latest/download/himala
 mkdir -p ~/.local/bin
 install -m 755 "$hima_tmp/himalaya" ~/.local/bin/himalaya
 rm -rf "$hima_tmp"
-# Pi writes a device ID into its settings. Stow an ignored copy, not the defaults.
-mkdir -p ~/.pi/agent dot-pi/agent
-pi_live="$HOME/.pi/agent/settings.json"
-pi_local=dot-pi/agent/settings.json
-if [[ -e "$pi_live" && ! "$pi_live" -ef "$pi_local" ]]; then
-  if [[ -e "$pi_local" || -L "$pi_live" ]]; then
-    echo 'Conflicting Pi settings; reconcile them before running bootstrap.' >&2
-    exit 1
-  fi
-  mv "$pi_live" "$pi_local"
-fi
-[[ -e "$pi_local" ]] || install -m 600 /dev/null "$pi_local"
-tmp=$(mktemp dot-pi/agent/settings.XXXXXX)
-jq -s '.[0] as $defaults | (.[1] // {}) as $local |
-  $local + $defaults | .packages = ($defaults.packages + (($local.packages // []) - $defaults.packages))' \
-  scripts/pi-settings.json "$pi_local" > "$tmp"
-mv "$tmp" "$pi_local"
 
-# 10. Colima — sizing lives in dot-colima/<profile>/colima.yaml (stowed in
-# step 11). Pre-create the profile dirs so stow links only the yaml file
-# (tree folding would otherwise symlink the whole dir and push Colima's VM
-# state into this repo), plus the host dir that backs k8s PVs.
-# Nothing is started here: `docker-start` (default) / `k8s-start` (k8s).
-mkdir -p ~/.colima/default ~/.colima/k8s ~/k8s-data
-
-# 11. Stow dotfiles — force-adopt pre-existing real files, then restore the
-# repo version so the symlinks point at our copies (not the system's).
-# WARNING: this also wipes uncommitted edits inside the repo. Bootstrap is
-# expected to run from a clean checkout.
-# Stow reads .stowrc from cwd; the repo ships a tracked symlink
-# .stowrc -> dot-stowrc so --target, --dotfiles, and --ignore=... apply
-# from the very first run (no chicken-and-egg with ~/.stowrc).
-stow --adopt .
-git restore .
+# 10–11. Link configuration without adopting conflicts or restoring user edits.
+git config --local core.hooksPath .githooks
+./scripts/sync.sh --bootstrap
 
 # One-time per machine, interactive: `pi auth login openai` (browser OAuth).
 while IFS= read -r package; do
@@ -187,6 +157,7 @@ write_gitconfig_identity ~/.gitconfig-personal "personal"
 # Clamshell (lid-closed on battery) needs sudo, so it's opt-in: re-run with
 # CLAMSHELL=1 to enable it. Drift-check any time with: ./scripts/macos.sh check
 ./scripts/macos.sh apply
+./scripts/check.sh
 
 echo ""
 echo ">>> Bootstrap complete."

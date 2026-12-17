@@ -5,12 +5,31 @@ macOS dotfiles for platform engineering. Managed with [GNU Stow](https://www.gnu
 ## Bootstrap
 
 ```sh
-git clone git@github.com:luboszkosnik/dotfiles.git ~/dotfiles
+git clone git@github.com:luboszk/dotfiles.git ~/dotfiles
 cd ~/dotfiles
 ./scripts/bootstrap.sh
 ```
 
 The script installs Xcode CLT, Homebrew, all tools via `Brewfile`, sets up tmux plugins, bat themes, and runs `stow .` to link everything.
+
+## Sync and verification
+
+Bootstrap enables `.githooks` for this repository only. In an existing trusted
+checkout, run `git config --local core.hooksPath .githooks` to enable them without
+reinstalling anything. Review incoming changes to hooks and scripts: they run
+with your account's permissions.
+
+- `./scripts/sync.sh` links files with Stow, merges Pi defaults and runs checks.
+  It runs after a merge (including a fast-forward pull) or a rebase that rewrites
+  commits. A failed check does not undo the pull. Resolve conflicts and rerun sync.
+- `./scripts/check.sh` checks links, private-file exclusions, shared Pi settings,
+  shell syntax, dependencies and macOS drift. It does not apply changes.
+- Before pushing, Git checks outgoing commits for private files, email addresses,
+  device IDs and credentials, then runs the workstation checks. Fix the offending
+  commit, not just the latest file. Scanning cannot detect every possible secret.
+
+Hooks never run bootstrap. Install or upgrade packages and apply macOS defaults
+manually. If Stow reports a conflict, back up and reconcile the file first.
 
 ## What's included
 

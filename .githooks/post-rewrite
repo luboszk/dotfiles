@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+[[ $1 == rebase ]] || exit 0
+cat >/dev/null
+exec ./scripts/sync.sh </dev/null

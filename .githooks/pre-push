@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+set -eu
+export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
+uv run --offline --no-project --no-python-downloads python scripts/check-push.py "$1"
+exec ./scripts/check.sh </dev/null
