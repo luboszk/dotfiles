@@ -1,0 +1,49 @@
+# PVs on the Mac host so they survive `colima delete -p k8s` / k3s reset.
+# ~/k8s-data is mounted into the VM at the same path (dot-colima/k8s/colima.yaml).
+# Apply once after the cluster is up:
+#   kubectl --context colima-k8s apply -f scripts/k8s/storage.yaml
+# Moving to another node later: change only the provisioner of the StorageClass
+# below (e.g. NFS subdir provisioner); workloads keep using `local-retain`.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: local-path-config
+  namespace: kube-system
+data:
+  config.json: |-
+    {
+      "nodePathMap": [
+        {"node": "DEFAULT_PATH_FOR_NON_LISTED_NODES", "paths": ["/Users/luboszkosnik/k8s-data"]}
+      ]
+    }
+  setup: |-
+    #!/bin/sh
+    set -eu
+    mkdir -m 0777 -p "$VOL_DIR"
+  teardown: |-
+    #!/bin/sh
+    set -eu
+    # Retain policy keeps data; this only runs if a PV is deleted by hand.
+    rm -rf "$VOL_DIR"
+  helperPod.yaml: |-
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: helper-pod
+    spec:
+      containers:
+      - name: helper-pod
+        image: rancher/mirrored-library-busybox:1.37.0
+        imagePullPolicy: IfNotPresent
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: local-retain
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: rancher.io/local-path
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+parameters:
+  pathPattern: "{{ .PVC.Namespace }}/{{ .PVC.Name }}"

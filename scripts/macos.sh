@@ -46,10 +46,11 @@ NSGlobalDomain | NSAutomaticPeriodSubstitutionEnabled | bool | false
 NSGlobalDomain | NSDocumentSaveNewDocumentsToCloud    | bool | false
 
 # --- Screenshots ---
-com.apple.screencapture | location       | path   | ~/Screenshots
+com.apple.screencapture | location       | path   | ~/Desktop
+com.apple.screencapture | target         | string | file
 com.apple.screencapture | type           | string | png
 com.apple.screencapture | disable-shadow | bool   | true
-com.apple.screencapture | show-thumbnail | bool   | false
+com.apple.screencapture | show-thumbnail | bool   | true
 
 # --- Misc ---
 com.apple.desktopservices | DSDontWriteNetworkStores | bool | true
@@ -113,22 +114,69 @@ drift_apply() { printf "  ${YEL}set${RST}   %s\n" "$1"; }
 # SPECIAL settings (not plain `defaults` keys)
 # ---------------------------------------------------------------------------
 SHK_PLIST="$HOME/Library/Preferences/com.apple.symbolichotkeys.plist"
-# Screenshot hotkeys: 30=⌘⇧4 region→clipboard, 31=⌘⇧4 region→file,
-# 28/29=⌘⇧3 fullscreen, 184=⌘⇧5 panel. A missing entry = macOS default = ENABLED.
-SCREENSHOT_HOTKEYS=(28 29 30 31 184)
+# Screenshot hotkeys. A missing entry = macOS default = enabled with the standard
+# binding. If an entry exists, enforce both enabled=true and the expected binding.
+# id | ascii | keycode | modifiers | label
+# modifiers: 1179648=⌘⇧, 1441792=⌃⌘⇧
+read -r -d '' SCREENSHOT_HOTKEY_SPEC <<'EOF'
+28 | 35 | 20 | 1179648 | ⌘⇧3 fullscreen → file
+29 | 35 | 20 | 1441792 | ⌃⌘⇧3 fullscreen → clipboard
+30 | 36 | 21 | 1179648 | ⌘⇧4 selected area → file
+31 | 36 | 21 | 1441792 | ⌃⌘⇧4 selected area → clipboard
+184 | 37 | 23 | 1179648 | ⌘⇧5 screenshot toolbar
+EOF
+
+hotkey_spec_lines() { printf '%s\n' "$SCREENSHOT_HOTKEY_SPEC" | sed '/^[[:space:]]*$/d'; }
 
 hotkey_state() { # echoes enabled|disabled|default
   local s; s=$(/usr/libexec/PlistBuddy -c "Print :AppleSymbolicHotKeys:$1:enabled" "$SHK_PLIST" 2>/dev/null)
   case "$s" in "") echo default;; true|1) echo enabled;; false|0) echo disabled;; *) echo "$s";; esac
 }
 
+hotkey_params() { # echoes "ascii keycode modifiers", or "" when absent/default
+  local id=$1 a k m
+  a=$(/usr/libexec/PlistBuddy -c "Print :AppleSymbolicHotKeys:$id:value:parameters:0" "$SHK_PLIST" 2>/dev/null) || return 0
+  k=$(/usr/libexec/PlistBuddy -c "Print :AppleSymbolicHotKeys:$id:value:parameters:1" "$SHK_PLIST" 2>/dev/null) || return 0
+  m=$(/usr/libexec/PlistBuddy -c "Print :AppleSymbolicHotKeys:$id:value:parameters:2" "$SHK_PLIST" 2>/dev/null) || return 0
+  printf '%s %s %s\n' "$a" "$k" "$m"
+}
+
+hotkey_matches() { # hotkey_matches <id> <ascii> <keycode> <modifiers>
+  local id=$1 want="$2 $3 $4" cur
+  cur=$(hotkey_params "$id")
+  [[ -z $cur || $cur == "$want" ]] # missing means macOS default, which matches this spec
+}
+
+set_hotkey() { # set_hotkey <id> <ascii> <keycode> <modifiers>
+  local id=$1 ascii=$2 keycode=$3 modifiers=$4
+  /usr/libexec/PlistBuddy -c "Print :AppleSymbolicHotKeys:$id" "$SHK_PLIST" >/dev/null 2>&1 || \
+    /usr/libexec/PlistBuddy -c "Add :AppleSymbolicHotKeys:$id dict" "$SHK_PLIST"
+  /usr/libexec/PlistBuddy -c "Delete :AppleSymbolicHotKeys:$id:enabled" "$SHK_PLIST" >/dev/null 2>&1 || true
+  /usr/libexec/PlistBuddy -c "Add :AppleSymbolicHotKeys:$id:enabled bool true" "$SHK_PLIST"
+  /usr/libexec/PlistBuddy -c "Delete :AppleSymbolicHotKeys:$id:value" "$SHK_PLIST" >/dev/null 2>&1 || true
+  /usr/libexec/PlistBuddy -c "Add :AppleSymbolicHotKeys:$id:value dict" "$SHK_PLIST"
+  /usr/libexec/PlistBuddy -c "Add :AppleSymbolicHotKeys:$id:value:type string standard" "$SHK_PLIST"
+  /usr/libexec/PlistBuddy -c "Add :AppleSymbolicHotKeys:$id:value:parameters array" "$SHK_PLIST"
+  /usr/libexec/PlistBuddy -c "Add :AppleSymbolicHotKeys:$id:value:parameters:0 integer $ascii" "$SHK_PLIST"
+  /usr/libexec/PlistBuddy -c "Add :AppleSymbolicHotKeys:$id:value:parameters:1 integer $keycode" "$SHK_PLIST"
+  /usr/libexec/PlistBuddy -c "Add :AppleSymbolicHotKeys:$id:value:parameters:2 integer $modifiers" "$SHK_PLIST"
+}
+
 check_specials() {
   hdr "Screenshot hotkeys (⌘⇧3/4/5)"
-  for id in "${SCREENSHOT_HOTKEYS[@]}"; do
-    local st; st=$(hotkey_state "$id")
-    if [[ $st == disabled ]]; then drift "hotkey $id is DISABLED — this is why ⌘⇧4 etc. won't fire"
-    else ok "hotkey $id ($st)"; fi
-  done
+  local line id ascii keycode modifiers label st
+  while IFS='|' read -r id ascii keycode modifiers label; do
+    id=$(echo "$id" | xargs); ascii=$(echo "$ascii" | xargs); keycode=$(echo "$keycode" | xargs)
+    modifiers=$(echo "$modifiers" | xargs); label=$(echo "$label" | xargs)
+    st=$(hotkey_state "$id")
+    if [[ $st == disabled ]]; then
+      drift "hotkey $id ($label) is DISABLED"
+    elif hotkey_matches "$id" "$ascii" "$keycode" "$modifiers"; then
+      ok "hotkey $id ($label)"
+    else
+      drift "hotkey $id has custom binding $(hotkey_params "$id") (want $ascii $keycode $modifiers: $label)"
+    fi
+  done < <(hotkey_spec_lines)
 
   hdr "Clamshell / lid-sleep (pmset)"
   local ds; ds=$(pmset -g | awk '/SleepDisabled/{print $2}')
@@ -142,13 +190,16 @@ check_specials() {
 
 apply_specials() {
   hdr "Screenshot hotkeys"
-  local changed=0
-  for id in "${SCREENSHOT_HOTKEYS[@]}"; do
-    if [[ $(hotkey_state "$id") == disabled ]]; then
-      /usr/libexec/PlistBuddy -c "Set :AppleSymbolicHotKeys:$id:enabled true" "$SHK_PLIST" && \
-        { drift_apply "hotkey $id -> enabled"; changed=1; }
-    else ok "hotkey $id already enabled"; fi
-  done
+  local changed=0 line id ascii keycode modifiers label st
+  while IFS='|' read -r id ascii keycode modifiers label; do
+    id=$(echo "$id" | xargs); ascii=$(echo "$ascii" | xargs); keycode=$(echo "$keycode" | xargs)
+    modifiers=$(echo "$modifiers" | xargs); label=$(echo "$label" | xargs)
+    st=$(hotkey_state "$id")
+    if [[ $st == disabled ]] || ! hotkey_matches "$id" "$ascii" "$keycode" "$modifiers"; then
+      set_hotkey "$id" "$ascii" "$keycode" "$modifiers" && \
+        { drift_apply "hotkey $id -> $label"; changed=1; }
+    else ok "hotkey $id already = $label"; fi
+  done < <(hotkey_spec_lines)
   [[ $changed == 1 ]] && /System/Library/PrivateFrameworks/SystemAdministration.framework/Resources/activateSettings -u 2>/dev/null || true
 
   hdr "Clamshell / lid-sleep"

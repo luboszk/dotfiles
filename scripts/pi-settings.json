@@ -1,0 +1,16 @@
+{
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "packages": [
+    "https://github.com/earendil-works/pi-claude-code",
+    "npm:pi-claude-bridge",
+    "npm:pi-subagents",
+    "npm:pi-web-access",
+    "npm:pi-rtk-optimizer",
+    "npm:pi-catppuccin"
+  ],
+  "defaultProvider": "claude-bridge",
+  "defaultModel": "claude-fable-5-1",
+  "enabledModels": ["claude-bridge/*", "claude-code/*", "openai/*"],
+  "defaultTools": ["+codemode"],
+  "theme": "catppuccin-mocha"
+}

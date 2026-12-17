@@ -10,16 +10,31 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "opus[1m]",
+  "model": "Fable",
   "statusLine": {
     "type": "command",
     "command": "bash /Users/luboszkosnik/.claude/statusline-command.sh"
   },
   "enabledPlugins": {
-    "gopls-lsp@claude-plugins-official": true
+    "gopls-lsp@claude-plugins-official": true,
+    "codex@openai-codex": true
+  },
+  "extraKnownMarketplaces": {
+    "ponytail": {
+      "source": {
+        "source": "github",
+        "repo": "DietrichGebert/ponytail"
+      }
+    },
+    "openai-codex": {
+      "source": {
+        "source": "github",
+        "repo": "openai/codex-plugin-cc"
+      }
+    }
   },
   "sandbox": {
-    "enabled": true,
+    "enabled": false,
     "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": true,
     "network": {
@@ -50,10 +65,12 @@
       "mise e2e"
     ]
   },
-  "effortLevel": "medium",
+  "effortLevel": "high",
+  "advisorModel": "opus",
   "awaySummaryEnabled": false,
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
   "theme": "custom:catppuccin-mocha",
-  "skipAutoPermissionPrompt": true
+  "skipAutoPermissionPrompt": true,
+  "agentPushNotifEnabled": true
 }

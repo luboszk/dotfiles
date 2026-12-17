@@ -37,6 +37,18 @@ brew link tenv 2>/dev/null || true
 # so colima + brew CLI is the consistent runtime, not Docker Desktop's bundled CLIs.
 brew link --overwrite docker docker-compose kubernetes-cli 2>/dev/null || true
 
+# Docker Desktop also leaves `"credsStore": "desktop"` in ~/.docker/config.json.
+# That helper binary only ships with Docker Desktop, so under colima every
+# `docker pull` fails with "docker-credential-desktop: executable file not found".
+# Converge credsStore to osxkeychain (brew docker-credential-helper). Idempotent.
+mkdir -p ~/.docker
+[[ -f ~/.docker/config.json ]] || echo '{}' > ~/.docker/config.json
+if [[ "$(jq -r '.credsStore // ""' ~/.docker/config.json)" != "osxkeychain" ]]; then
+  echo ">>> Setting ~/.docker/config.json credsStore -> osxkeychain"
+  tmp=$(mktemp)
+  jq '.credsStore = "osxkeychain"' ~/.docker/config.json > "$tmp" && mv "$tmp" ~/.docker/config.json
+fi
+
 # 4. TPM (tmux plugin manager)
 [[ -d ~/.tmux/plugins/tpm ]] || git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 
@@ -60,12 +72,57 @@ tenv tf use latest
 # 9. gh extensions (idempotent)
 gh extension install dlvhdr/gh-dash 2>/dev/null || true
 
-# 10. Colima — write default profile (CPU/memory/disk) without starting it.
-# Start manually with `docker-start` when needed.
-if [[ ! -f ~/.colima/default/colima.yaml ]]; then
-  colima start --cpu 4 --memory 8 --disk 60
-  colima stop
+# 9b. Prebuilt CLIs that are deliberately NOT in the Brewfile: on Intel macOS
+# their formulae have no bottles and drag llvm/rust/bun/zig source builds
+# (hours). Both publish x86_64 binaries through package registries instead.
+# - opencode: OpenCode 2 ships as @opencode/cli on npm (opencode-ai is the 1.x
+#   line and will never see 2.x). Config is stowed to ~/.config/opencode.
+# - worktrunk: PyPI wheels carry the `wt` binary; uv keeps it isolated.
+# - pi: JS bundle on Node (@earendil-works/pi-coding-agent; the old
+#   @mariozechner/pi-coding-agent name is deprecated). Claude Max goes through
+#   the two Claude Code bridges in scripts/pi-settings.json (never Pi's
+#   own Anthropic /login, which bills extra usage).
+# All commands are idempotent (upgrade-in-place if already present).
+npm install -g @opencode/cli >/dev/null
+uv tool install --upgrade worktrunk >/dev/null
+npm install -g @earendil-works/pi-coding-agent >/dev/null
+# - memo: Python CLI for Apple Notes (+Reminders) by antoniorodr. Its brew tap
+#   would pull a from-source python build on Intel; uv installs it isolated.
+#   First run asks for Automation access to Notes.app (user must click Allow).
+uv tool install --upgrade git+https://github.com/antoniorodr/memo >/dev/null
+# - himalaya: IMAP/SMTP mail CLI (Hermes reads iCloud mail with it). The brew
+#   formula builds from source with rust; the GitHub release ships a prebuilt
+#   x86_64-darwin binary. Installs to ~/.local/bin; re-run to upgrade.
+hima_tmp=$(mktemp -d) hima_arch=$(uname -m)
+curl -fsSL "https://github.com/pimalaya/himalaya/releases/latest/download/himalaya.${hima_arch/arm64/aarch64}-darwin.tgz" \
+  | tar xz -C "$hima_tmp" himalaya
+mkdir -p ~/.local/bin
+install -m 755 "$hima_tmp/himalaya" ~/.local/bin/himalaya
+rm -rf "$hima_tmp"
+# Pi writes a device ID into its settings. Stow an ignored copy, not the defaults.
+mkdir -p ~/.pi/agent dot-pi/agent
+pi_live="$HOME/.pi/agent/settings.json"
+pi_local=dot-pi/agent/settings.json
+if [[ -e "$pi_live" && ! "$pi_live" -ef "$pi_local" ]]; then
+  if [[ -e "$pi_local" || -L "$pi_live" ]]; then
+    echo 'Conflicting Pi settings; reconcile them before running bootstrap.' >&2
+    exit 1
+  fi
+  mv "$pi_live" "$pi_local"
 fi
+[[ -e "$pi_local" ]] || install -m 600 /dev/null "$pi_local"
+tmp=$(mktemp dot-pi/agent/settings.XXXXXX)
+jq -s '.[0] as $defaults | (.[1] // {}) as $local |
+  $local + $defaults | .packages = ($defaults.packages + (($local.packages // []) - $defaults.packages))' \
+  scripts/pi-settings.json "$pi_local" > "$tmp"
+mv "$tmp" "$pi_local"
+
+# 10. Colima — sizing lives in dot-colima/<profile>/colima.yaml (stowed in
+# step 11). Pre-create the profile dirs so stow links only the yaml file
+# (tree folding would otherwise symlink the whole dir and push Colima's VM
+# state into this repo), plus the host dir that backs k8s PVs.
+# Nothing is started here: `docker-start` (default) / `k8s-start` (k8s).
+mkdir -p ~/.colima/default ~/.colima/k8s ~/k8s-data
 
 # 11. Stow dotfiles — force-adopt pre-existing real files, then restore the
 # repo version so the symlinks point at our copies (not the system's).
@@ -77,6 +134,11 @@ fi
 stow --adopt .
 git restore .
 
+# One-time per machine, interactive: `pi auth login openai` (browser OAuth).
+while IFS= read -r package; do
+  pi install "$package" >/dev/null
+done < <(jq -r '.packages[]' scripts/pi-settings.json)
+
 # 12. Skills — re-hydrate global skills from ~/.agents/.skill-lock.json
 # (stowed in step 11). Local-only skills like apple-mail-cleanup are not
 # in the lock file and stay machine-local.
@@ -86,20 +148,12 @@ fi
 
 # 13. Per-machine identity. Idempotent: prompts only for files that don't
 # already exist.
-# - ~/.zshenv sets DOTFILES_PROFILE so zsh sources ~/.zshrc.$PROFILE.
-# - ~/.gitconfig-{work,personal} layer real emails on top of dot-gitconfig's
+# - ~/.zshenv sets DOTFILES_PROFILE=personal so zsh sources ~/.zshrc.personal.
+# - ~/.gitconfig-personal layers a real email on top of dot-gitconfig's
 #   noreply default, scoped per-directory via includeIf.
 write_zshenv_profile() {
   [[ -f ~/.zshenv ]] && { echo ">>> ~/.zshenv exists — skipping"; return; }
-  echo ""
-  local profile
-  while true; do
-    read -rp ">>> DOTFILES_PROFILE (work/personal, blank to skip): " profile
-    [[ -z $profile ]] && { echo ">>> Skipped ~/.zshenv"; return; }
-    [[ $profile == work || $profile == personal ]] && break
-    echo ">>> Invalid — must be 'work' or 'personal'"
-  done
-  echo "export DOTFILES_PROFILE=$profile" > ~/.zshenv
+  echo "export DOTFILES_PROFILE=personal" > ~/.zshenv
   echo ">>> Wrote ~/.zshenv"
 }
 
@@ -123,7 +177,6 @@ EOF
 }
 
 write_zshenv_profile
-write_gitconfig_identity ~/.gitconfig-work     "work"
 write_gitconfig_identity ~/.gitconfig-personal "personal"
 
 # 14. TPM plugins (needs ~/.tmux.conf in place, i.e. post-stow)
@@ -139,14 +192,9 @@ echo ""
 echo ">>> Bootstrap complete."
 echo ""
 echo ">>> Next steps:"
-echo "    All machines:"
 echo "    - Open VSCode → Cmd+Shift+P → 'Settings Sync: Turn On' → sign in with GitHub"
+echo "    - Optional sudo Touch ID / Apple Watch (including tmux): ./scripts/sudo-watch.sh apply"
 echo ""
-echo "    Work machine (M4):"
-echo "    - Run: op signin"
-echo "    - Run: granted sso login --sso-region <region> --start-url https://<org>.awsapps.com/start"
-echo "    - Run: granted sso populate --sso-region <region> --start-url https://<org>.awsapps.com/start"
-echo ""
-echo "    Personal machine (Intel):"
+echo "    Secrets (Keychain):"
 echo "    - Run: security add-generic-password -a \"\$USER\" -s OPENAI_API_KEY -w '<key>'"
 echo "    - Run: security add-generic-password -a \"\$USER\" -s PULUMI_ACCESS_TOKEN -w '<token>'"

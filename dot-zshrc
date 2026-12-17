@@ -23,11 +23,10 @@
 #   - History: shared across sessions (`share_history`), dedup on save.
 #   - FZF: `fzf --zsh` provides keybindings; fd is the underlying lister;
 #     previews use bat/eza.
-#   - Profile split: ~/.zshenv sets DOTFILES_PROFILE (work|personal). This
-#     file then sources ~/.zshrc.$PROFILE and ~/.zshrc.$PROFILE.local (the
-#     `.local` files are gitignored for secrets / per-machine config).
-#   - Secrets: 1Password on work, macOS Keychain on personal, ~/.secrets.local
-#     for one-offs.
+#   - Profile: ~/.zshenv sets DOTFILES_PROFILE=personal. This file then
+#     sources ~/.zshrc.$PROFILE and ~/.zshrc.$PROFILE.local (the `.local`
+#     file is gitignored for secrets / per-machine config).
+#   - Secrets: macOS Keychain, ~/.secrets.local for one-offs.
 # ============================================================================
 
 # Load aliases and exports
@@ -72,6 +71,7 @@ _load_deferred_completions() {
   autoload -Uz bashcompinit && bashcompinit
   command -v gh >/dev/null && eval "$(gh completion -s zsh)"
   command -v kubectl >/dev/null && source <(kubectl completion zsh)
+  command -v himalaya >/dev/null && source <(himalaya completion zsh)
   command -v terraform >/dev/null && complete -o nospace -C terraform tf
   compdef _make_targets make
 }
@@ -164,10 +164,21 @@ alias ls="eza --icons=always"
 # ---- Zoxide (better cd) ----
 eval "$(zoxide init zsh)"
 
+# ---- worktrunk (git worktrees for parallel agents) ----
+# Installed via `uv tool install worktrunk` (bootstrap.sh); the wrapper lets
+# `wt switch` cd the parent shell. Generated inline instead of letting
+# `wt config shell install` write into this file.
+command -v wt >/dev/null && eval "$(wt config shell init zsh)"
+
 # ---- Colima (container runtime) ----
+# Two profiles, each sized in its own stowed ~/.colima/<profile>/colima.yaml:
+#   default = docker (Apotrope compose), k8s = containerd + k3s only.
 alias docker-start='colima start'
 alias docker-stop='colima stop'
 alias docker-status='colima status'
+alias k8s-start='colima start -p k8s'
+alias k8s-stop='colima stop -p k8s'
+alias k8s-status='colima status -p k8s'
 
 
 command -v direnv >/dev/null && eval "$(direnv hook zsh)"
@@ -188,21 +199,13 @@ command -v terraform >/dev/null && alias tf=terraform
 command -v assume >/dev/null && alias awsume='source assume'
 alias aws-populate='granted sso populate'
 
-# ---- Secrets (env- and machine-aware) ----
-# work    → 1Password CLI (set DOTFILES_PROFILE=work in ~/.zshenv on work machine)
-# personal → macOS Keychain
-# one-offs → ~/.secrets.local (gitignored)
-if [[ "$DOTFILES_PROFILE" == "work" ]] && command -v op >/dev/null; then
-  # Empty for now
-else
-  # Same here
-fi
+# ---- Secrets ----
+# macOS Keychain; one-offs in ~/.secrets.local (gitignored)
 [[ -f ~/.secrets.local ]] && source ~/.secrets.local
 
 # ---- Profile-specific config ----
-# Set DOTFILES_PROFILE=work in ~/.zshenv on the work machine.
-# Tracked: dot-zshrc.work / dot-zshrc.personal (shared, non-sensitive)
-# Untracked: ~/.zshrc.work.local / ~/.zshrc.personal.local (secrets, internal URLs, etc.)
+# Tracked: dot-zshrc.personal (shared, non-sensitive)
+# Untracked: ~/.zshrc.personal.local (secrets, internal URLs, etc.)
 [[ -n "$DOTFILES_PROFILE" ]] && source ~/.zshrc.$DOTFILES_PROFILE 2>/dev/null
 [[ -n "$DOTFILES_PROFILE" ]] && source ~/.zshrc.$DOTFILES_PROFILE.local 2>/dev/null
 

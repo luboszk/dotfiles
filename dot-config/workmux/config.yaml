@@ -1,0 +1,16 @@
+# workmux — one git worktree + one tmux window per task (parallel agents).
+# Global defaults; projects override with .workmux.yaml at their root.
+# Docs: https://workmux.dev/guide/configuration
+
+nerdfont: true            # MesloLGS Nerd Font is the terminal font
+agent: claude             # <agent> placeholder; swap to opencode/pi per project
+merge_strategy: rebase
+window_placement: after_current
+
+# Worktrees live next to the repo: ~/src/<project>__worktrees/<handle>
+worktree_dir: "{project}__worktrees"
+
+panes:
+  - command: <agent>
+    focus: true
+  - split: horizontal

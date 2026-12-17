@@ -1,0 +1,21 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  // Claude Max via the official Claude Code bridge (OpenCode >= 2.2.3).
+  // Requires `claude` on PATH and `claude auth login` done. Billing: your plan.
+  // One-time: `/connect` -> Claude Agent. Variants: claude-agent/opus#high,
+  // claude-agent/sonnet, claude-agent/haiku.
+  "model": "claude-agent/opus",
+
+  // Built-in LSP servers (gopls, pyright, typescript, bash, ...) auto-start
+  // per file type and feed diagnostics back to the agent after edits.
+  // Off by default in V2; `true` enables all built-ins.
+  // Note: the 1.x experimental `lsp` navigation tool
+  // (OPENCODE_EXPERIMENTAL_LSP_TOOL) does not exist in V2 (checked the
+  // v2.4.2 binary) - V2 LSP is diagnostics only.
+  "lsp": true,
+
+  "experimental": {
+    "todo": true
+  }
+}

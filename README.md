@@ -26,6 +26,7 @@ The script installs Xcode CLT, Homebrew, all tools via `Brewfile`, sets up tmux 
 | Git diffs | [delta](https://github.com/dandavison/delta) side-by-side |
 | File explorer | [yazi](https://github.com/sxyazi/yazi) |
 | macOS system defaults | `scripts/macos.sh` (declarative, drift-checked) |
+| sudo authentication | Touch ID / Apple Watch, including local tmux (`scripts/sudo-watch.sh`) |
 
 ## Platform engineering tools
 
@@ -90,25 +91,37 @@ assume <profile-name>      # jump straight in
 assume -c                  # open AWS Console in browser
 ```
 
-## Profile system (personal vs work)
+## Colima: docker + k8s profiles
 
-Set `DOTFILES_PROFILE=work` in `~/.zshenv` on the work machine. This switches:
+Two independent Colima VMs, each sized by its own stowed file (`dot-colima/<profile>/colima.yaml` -> `~/.colima/<profile>/colima.yaml`). No sizing flags in aliases or bootstrap.
 
-- **Secrets backend:** work → 1Password CLI (`op`), personal → macOS Keychain
-- **Git identity:** repos under `~/work/` automatically get the work email via `includeIf` in `.gitconfig`
+- `default`: docker runtime for the Apotrope compose stack (`docker-start`, 4 CPU / 8 GB).
+- `k8s`: containerd + k3s with Traefik (`k8s-start`, 4 CPU / 10 GB / 120 GB). Context: `colima-k8s` (autoActivate is off, pass `--context colima-k8s`).
 
-### Adding a secret
+Persistent volumes live on the host in `~/k8s-data` (mounted into the VM). One-time after a fresh cluster:
 
-**Personal (Keychain):**
+```sh
+kubectl --context colima-k8s apply -f scripts/k8s/storage.yaml   # StorageClass local-retain (default, Retain)
+```
+
+- Rebuild: `colima delete -p k8s`, `k8s-start`, apply the storage manifest. Data stays in `~/k8s-data/<namespace>/<pvc>`; re-bind it with a static PV.
+- Images built with docker: `scripts/k8s/load-image.sh image:tag` (set `imagePullPolicy: IfNotPresent`).
+- Pre-create `~/.colima/<profile>/` before `stow` (bootstrap does) so stow links only the yaml, not the whole dir.
+
+## Secrets
+
+Edit `scripts/pi-settings.json` for shared Pi defaults. Bootstrap merges them into
+the ignored `dot-pi/agent/settings.json`, which Stow links into `~/.pi/agent/`.
+Pi's device ID stays in that local copy. Auth and sessions stay in `~/.pi/agent/`.
+
+Himalaya account settings and OpenCode's `service.json` are local only. Back up
+these files separately with an encrypted backup. A Git clone cannot restore them.
+
+Secrets live in the macOS Keychain (`DOTFILES_PROFILE=personal` in `~/.zshenv` loads `dot-zshrc.personal`).
+
 ```sh
 security add-generic-password -a "$USER" -s MY_SECRET_KEY -w '<value>'
 # Then source it in ~/.secrets.local or add to the loader in dot-zshrc
-```
-
-**Work (1Password):**
-```sh
-op item create --category=login --title="my-secret" --vault=Personal credential='<value>'
-# Reference as: op read op://Personal/my-secret/credential
 ```
 
 **One-offs (not committing):** add to `~/.secrets.local` (gitignored, sourced automatically).
@@ -212,54 +225,48 @@ change it in System Settings, then diff: `defaults read com.apple.dock` etc.
 
 ---
 
-## Per-machine git identity (`~/.gitconfig-work`)
+## sudo with Touch ID / Apple Watch
 
-The tracked `dot-gitconfig` holds your personal identity. On the **work machine**, create `~/.gitconfig-work` (never committed) — git loads it automatically for any repo under `~/work/`:
-
-```ini
-[user]
-    name = Lubosz Kosnik
-    email = lubosz@<your-company>.com
-    # Optional: pin a specific key instead of relying on the SSH agent
-    # signingkey = ~/.ssh/id_ed25519.pub
-```
-
-Commit signing is on by default (`commit.gpgsign = true`, `gpg.format = ssh`). By default, git uses `ssh-add -L` to pick the signing key from your SSH agent — macOS loads keys from Keychain automatically, so this Just Works on both machines without any hardcoded paths.
-
-If you ever need to pin a specific key (e.g. you have multiple SSH keys and want to be explicit):
+This is intentionally opt-in because it installs third-party PAM modules into
+the authentication path. It keeps password authentication as the final
+fallback and leaves Apple's `/usr/lib/pam/pam_tid.so.2` untouched.
 
 ```sh
-# Check what keys are in your agent
-ssh-add -L
-
-# Pin one explicitly
-git config --global user.signingkey ~/.ssh/id_ed25519.pub
+./scripts/sudo-watch.sh check    # read-only drift report
+./scripts/sudo-watch.sh apply    # build, sign, install, and enable (needs sudo)
+./scripts/sudo-watch.sh remove   # return to the system sudo PAM stack
 ```
 
-To register this machine's key as a signing key on GitHub, run the included script:
+The setup combines two narrowly scoped modules:
+
+- [`pam_wtid`](https://github.com/inickt/pam_wtid), pinned to a reviewed commit,
+  patches a **copy** of Apple's `pam_tid` policy from Touch ID-only to Touch
+  ID-or-Apple-Watch. The script verifies the patch source checksum and ad-hoc
+  signs the result before installing it in `/usr/local/lib/pam`.
+- [`pam-reattach`](https://github.com/fabianishere/pam_reattach), installed by
+  Homebrew, attaches sudo launched inside tmux to the active Aqua session.
+  `ignore_ssh` prevents remote tmux clients from triggering a local Watch prompt.
+
+The generated `/etc/pam.d/sudo_local` is included by Apple's standard sudo PAM
+stack and survives macOS updates. Run `check` after an OS update: if Apple has
+replaced `pam_tid`, it reports drift and `apply` rebuilds the Watch-enabled copy
+from the new system module.
+
+Test both paths after applying:
 
 ```sh
-./scripts/setup-github-signing.sh            # uses hostname as key title
-./scripts/setup-github-signing.sh "work-m4"  # custom title
+sudo -k; sudo -v                 # regular Terminal / WezTerm
+tmux new-window 'sudo -k; sudo -v; exec "$SHELL" -l'
 ```
-
-Once registered, commits will show "Verified" on GitHub.
 
 ---
 
 ## First-time setup checklist
 
-### Both machines
+### Setup
 - [ ] Run `./scripts/bootstrap.sh`
 - [ ] Open VSCode → `Cmd+Shift+P` → `Settings Sync: Turn On` → sign in with GitHub
 - [ ] Open nvim (`nvim`) — NvChad auto-installs plugins on first launch
-
-### Work machine (M4 Apple Silicon)
-- [ ] Add `export DOTFILES_PROFILE=work` to `~/.zshenv`
-- [ ] Create `~/.gitconfig-work` (see [Per-machine git identity](#per-machine-git-identity-gitconfig-work) above)
-- [ ] Run `./scripts/setup-github-signing.sh "work-m4"` to register the signing key on GitHub
-- [ ] Run `op signin`
-- [ ] Run `granted sso login` + `granted sso populate` (see AWS SSO section above)
 
 ### Personal machine (Intel)
 - [ ] Store API keys in Keychain (`security add-generic-password ...`)

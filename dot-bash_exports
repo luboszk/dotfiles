@@ -22,15 +22,15 @@ export PATH="$HOME/.local/bin:$HOME/go/bin:$HOME/src/git/scripts:$PATH"
 [[ -d "/Library/TeX/texbin" ]] && export PATH="$PATH:/Library/TeX/texbin"
 
 # ---- mise (per-repo tool versions; auto-activates on cd) ----
-# Trust .mise.toml files under ~/work and ~/personal without per-dir prompts.
+# Trust .mise.toml files under ~/personal and ~/src without per-dir prompts.
 # Anywhere else still requires explicit `mise trust`.
-export MISE_TRUSTED_CONFIG_PATHS="$HOME/work:$HOME/personal:$HOME/src"
+export MISE_TRUSTED_CONFIG_PATHS="$HOME/personal:$HOME/src"
 command -v mise >/dev/null && eval "$(mise activate zsh)"
 
 # ---- SSH agent: auto-load passphraseless default keys ----
 # `ssh-add -l` is a fast no-op when keys are already loaded (exit 0).
 # Exit 1 = agent running but empty -> we load. Exit 2 = no agent -> skip.
-# Loads whichever standard key files exist (RSA on personal, ECDSA on work).
+# Loads whichever standard key files exist (ed25519, ECDSA or RSA).
 if ! ssh-add -l >/dev/null 2>&1; then
   for _key in ~/.ssh/id_ed25519 ~/.ssh/id_ecdsa ~/.ssh/id_rsa; do
     [[ -f $_key ]] && ssh-add -q "$_key" 2>/dev/null

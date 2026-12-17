@@ -13,6 +13,17 @@ return {
     end,
   },
 
+  -- Seamless <C-hjkl> across Neovim splits and tmux panes.
+  -- The tmux side is already in dot-tmux.conf (TPM plugin of the same name).
+  -- Keymaps live in mappings.lua so they win over nvchad.mappings' <C-hjkl>.
+  {
+    "christoomey/vim-tmux-navigator",
+    lazy = false,
+    init = function()
+      vim.g.tmux_navigator_no_mappings = 1
+    end,
+  },
+
   -- test new blink
   -- { import = "nvchad.blink.lazyspec" },
 
