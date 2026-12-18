@@ -1,7 +1,6 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
   "packages": [
-    "https://github.com/earendil-works/pi-claude-code",
     "npm:pi-claude-bridge",
     "npm:pi-subagents",
     "npm:pi-web-access",
@@ -10,7 +9,13 @@
   ],
   "defaultProvider": "claude-bridge",
   "defaultModel": "claude-fable-5-1",
-  "enabledModels": ["claude-bridge/*", "claude-code/*", "openai/*"],
+  "enabledModels": [
+    "claude-bridge/*",
+    "openai/gpt-*-astra",
+    "openai/gpt-*-sol",
+    "openai/gpt-*-terra",
+    "openai/gpt-*-luna"
+  ],
   "defaultTools": ["+codemode"],
   "theme": "catppuccin-mocha"
 }

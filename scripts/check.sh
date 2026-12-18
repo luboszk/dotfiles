@@ -6,7 +6,7 @@ export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_ANALYTICS=1
 failed=0
 fail() { printf 'dotfiles: %s\n' "$*" >&2; failed=1; }
-for tool in git brew jq stow uv trivy pi opencode wt memo himalaya; do
+for tool in git brew jq stow uv trivy pi codex opencode wt memo himalaya; do
   command -v "$tool" >/dev/null || fail "missing $tool; run scripts/bootstrap.sh manually"
 done
 [[ $failed == 0 ]] || exit 1

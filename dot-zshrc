@@ -70,10 +70,67 @@ _load_deferred_completions() {
   # bashcompinit provides `complete` (bash-style); terraform needs it
   autoload -Uz bashcompinit && bashcompinit
   command -v gh >/dev/null && eval "$(gh completion -s zsh)"
+  command -v codex >/dev/null && source <(codex completion zsh)
+  command -v pi >/dev/null && compdef _pi pi
   command -v kubectl >/dev/null && source <(kubectl completion zsh)
   command -v himalaya >/dev/null && source <(himalaya completion zsh)
   command -v terraform >/dev/null && complete -o nospace -C terraform tf
   compdef _make_targets make
+}
+
+# Pi has no completion generator. Query it only on Tab, never at shell startup.
+_pi() {
+  local prev=${words[CURRENT-1]} provider pattern model
+  local -a actions flags models patterns subcmd
+  local -aU matches
+  actions=(install remove uninstall update list config auth mcp)
+  if (( CURRENT > 2 && ${actions[(Ie)$words[2]]} )); then
+    subcmd=("$words[2]")
+  fi
+
+  case $prev in
+    --thinking) compadd off minimal low medium high xhigh max; return ;;
+    --mode) compadd text json rpc; return ;;
+    --tui-mode) compadd fullscreen regular; return ;;
+    --provider|--model|--models)
+      [[ $prev == --models ]] && compset -P '*,'
+      patterns=(${(f)"$(jq -r '.enabledModels[]?' ~/dotfiles/scripts/pi-settings.json)"})
+      models=(${(f)"$(command pi --offline --no-approve --list-models 2>/dev/null |
+        awk 'NR > 1 && NF >= 2 {print $1 "/" $2}')"})
+      if (( ${words[(Ie)--provider]} )); then
+        provider=$words[${words[(i)--provider]}+1]
+      fi
+      for pattern in $patterns; do
+        for model in ${(@M)models:#${~pattern}}; do
+          if [[ $prev == --provider ]]; then
+            matches+=("${model%%/*}")
+          elif [[ -n $provider ]]; then
+            [[ ${model%%/*} == $provider ]] && matches+=("${model#*/}")
+          else
+            matches+=("$model")
+          fi
+        done
+      done
+      compadd -a matches
+      return ;;
+  esac
+
+  if [[ $PREFIX == -* ]]; then
+    flags=(${(f)"$(PI_OFFLINE=1 command pi $subcmd --help 2>/dev/null |
+      awk '/^  -/ {sub(/,/, ""); print $1; if ($2 ~ /^-/) print $2}')"})
+    compadd -- $flags
+  elif (( CURRENT == 2 )); then
+    compadd -a actions
+  elif (( CURRENT == 3 )); then
+    case $words[2] in
+      auth) compadd login logout check print-api-key print-bearer-token ;;
+      mcp) compadd add remove list login logout ;;
+      update) compadd self pi ;;
+      *) _files ;;
+    esac
+  else
+    _files
+  fi
 }
 
 # Make: complete only targets (built-in _make also offers every env var as VAR=)

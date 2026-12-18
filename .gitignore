@@ -7,7 +7,10 @@ dot-config/nvim/.netrwhist
 dot-config/nvim.bak/
 dot-config/opencode/service.json
 dot-config/himalaya/
-dot-pi/
+dot-pi/*
+!dot-pi/agent/
+dot-pi/agent/*
+!dot-pi/agent/models.json
 .env
 .env.*
 dot-env

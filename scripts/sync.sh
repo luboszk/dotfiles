@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"
 [[ $PWD -ef "$HOME/dotfiles" ]] || { echo 'Sync only from ~/dotfiles, not a second checkout.' >&2; exit 1; }
-for tool in jq stow; do
+for tool in jq stow codex; do
   command -v "$tool" >/dev/null || { echo "Missing $tool; run scripts/bootstrap.sh manually." >&2; exit 1; }
 done
 # Keep application state out of folded Stow directories.
@@ -29,5 +29,6 @@ if ! cmp -s "$tmp" "$local_pi"; then
   mv "$tmp" "$local_pi"
   echo 'Updated shared Pi settings.'
 fi
+./scripts/pi-sync-models.sh
 # Bootstrap checks after installing packages and applying macOS defaults.
 [[ ${1:-} == --bootstrap ]] || ./scripts/check.sh

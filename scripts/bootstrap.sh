@@ -84,6 +84,8 @@ gh extension install dlvhdr/gh-dash 2>/dev/null || true
 #   own Anthropic /login, which bills extra usage).
 # All commands are idempotent (upgrade-in-place if already present).
 npm install -g @opencode/cli >/dev/null
+# Pi sync reads the offline model catalog bundled with Codex.
+npm install -g @openai/codex >/dev/null
 uv tool install --upgrade worktrunk >/dev/null
 npm install -g @earendil-works/pi-coding-agent >/dev/null
 # - memo: Python CLI for Apple Notes (+Reminders) by antoniorodr. Its brew tap

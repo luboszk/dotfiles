@@ -22,6 +22,10 @@ with your account's permissions.
 - `./scripts/sync.sh` links files with Stow, merges Pi defaults and runs checks.
   It runs after a merge (including a fast-forward pull) or a rebase that rewrites
   commits. A failed check does not undo the pull. Resolve conflicts and rerun sync.
+- Sync runs `./scripts/pi-sync-models.sh`. Run it directly after `codex update`
+  to refresh `dot-pi/agent/models.json` offline. It uses the bundled Codex maximum
+  for OpenAI models matching `enabledModels` in `scripts/pi-settings.json`.
+  Missing models retain their previous overrides.
 - `./scripts/check.sh` checks links, private-file exclusions, shared Pi settings,
   shell syntax, dependencies and macOS drift. It does not apply changes.
 - Before pushing, Git checks outgoing commits for private files, email addresses,

@@ -54,7 +54,7 @@ def scan(folder, commits):
             meta, name = entry.split(b'\t', 1)
             _, kind, oid = meta.decode().split()
             path = name.decode(errors='replace')
-            if private.search(path):
+            if private.search(path) and path != 'dot-pi/agent/models.json':
                 sys.exit(f'Push blocked: private file in {short}. Untrack it and fix outgoing history.')
             inspect(name, short + ' filename')
             if oid in labels or kind != 'blob':
