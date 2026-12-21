@@ -71,6 +71,7 @@ _load_deferred_completions() {
   autoload -Uz bashcompinit && bashcompinit
   command -v gh >/dev/null && eval "$(gh completion -s zsh)"
   command -v codex >/dev/null && source <(codex completion zsh)
+  command -v workmux >/dev/null && source <(workmux completions zsh)
   command -v pi >/dev/null && compdef _pi pi
   command -v kubectl >/dev/null && source <(kubectl completion zsh)
   command -v himalaya >/dev/null && source <(himalaya completion zsh)

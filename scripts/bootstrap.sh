@@ -106,6 +106,9 @@ rm -rf "$hima_tmp"
 git config --local core.hooksPath .githooks
 ./scripts/sync.sh --bootstrap
 
+# Install Workmux status hooks and bundled skills after Stow links both clients.
+bash scripts/workmux-setup.sh
+
 # One-time per machine, interactive: `pi auth login openai` (browser OAuth).
 while IFS= read -r package; do
   pi install "$package" >/dev/null
