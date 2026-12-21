@@ -3,7 +3,6 @@
 # Docs: https://workmux.dev/guide/configuration
 
 nerdfont: true            # MesloLGS Nerd Font is the terminal font
-agent: claude             # <agent> placeholder; swap to opencode/pi per project
 merge_strategy: rebase
 window_placement: after_current
 
@@ -11,6 +10,5 @@ window_placement: after_current
 worktree_dir: "{project}__worktrees"
 
 panes:
-  - command: <agent>
-    focus: true
+  - focus: true
   - split: horizontal
