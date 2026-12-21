@@ -1,7 +1,84 @@
 {
+  "advisorModel": "opus",
+  "agentPushNotifEnabled": true,
+  "awaySummaryEnabled": false,
+  "effortLevel": "high",
+  "enabledPlugins": {
+    "codex@openai-codex": true,
+    "gopls-lsp@claude-plugins-official": true
+  },
   "env": {
     "SHELL": "$(brew --prefix)/bin/bash"
   },
+  "extraKnownMarketplaces": {
+    "openai-codex": {
+      "source": {
+        "repo": "openai/codex-plugin-cc",
+        "source": "github"
+      }
+    },
+    "ponytail": {
+      "source": {
+        "repo": "DietrichGebert/ponytail",
+        "source": "github"
+      }
+    }
+  },
+  "hooks": {
+    "Notification": [
+      {
+        "hooks": [
+          {
+            "command": "workmux set-window-status waiting",
+            "type": "command"
+          }
+        ],
+        "matcher": "permission_prompt|elicitation_dialog"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "command": "workmux set-window-status working",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "workmux register-agent",
+            "type": "command"
+          }
+        ],
+        "matcher": "startup|resume|clear|fork"
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "command": "workmux set-window-status done",
+            "type": "command"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "command": "workmux set-window-status working",
+            "type": "command"
+          }
+        ]
+      }
+    ]
+  },
+  "model": "Fable",
   "permissions": {
     "allow": [
       "WebFetch(domain:registry.npmjs.org)",
@@ -10,44 +87,16 @@
     ],
     "defaultMode": "auto"
   },
-  "model": "Fable",
-  "statusLine": {
-    "type": "command",
-    "command": "bash /Users/luboszkosnik/.claude/statusline-command.sh"
-  },
-  "enabledPlugins": {
-    "gopls-lsp@claude-plugins-official": true,
-    "codex@openai-codex": true
-  },
-  "extraKnownMarketplaces": {
-    "ponytail": {
-      "source": {
-        "source": "github",
-        "repo": "DietrichGebert/ponytail"
-      }
-    },
-    "openai-codex": {
-      "source": {
-        "source": "github",
-        "repo": "openai/codex-plugin-cc"
-      }
-    }
-  },
   "sandbox": {
-    "enabled": false,
-    "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": true,
-    "network": {
-      "allowedDomains": [
-        "registry.terraform.io",
-        "registry.npmjs.org"
-      ],
-      "allowAllUnixSockets": true,
-      "allowLocalBinding": true,
-      "allowMachLookup": [
-        "com.apple.trustd.agent"
-      ]
-    },
+    "autoAllowBashIfSandboxed": true,
+    "enabled": false,
+    "excludedCommands": [
+      "git *",
+      "gh *",
+      "mise run e2e",
+      "mise e2e"
+    ],
     "filesystem": {
       "allowWrite": [
         "~/Library/Caches",
@@ -58,19 +107,24 @@
         "~/.claude/jobs"
       ]
     },
-    "excludedCommands": [
-      "git *",
-      "gh *",
-      "mise run e2e",
-      "mise e2e"
-    ]
+    "network": {
+      "allowAllUnixSockets": true,
+      "allowLocalBinding": true,
+      "allowMachLookup": [
+        "com.apple.trustd.agent"
+      ],
+      "allowedDomains": [
+        "registry.terraform.io",
+        "registry.npmjs.org"
+      ]
+    }
   },
-  "effortLevel": "high",
-  "advisorModel": "opus",
-  "awaySummaryEnabled": false,
-  "tui": "fullscreen",
-  "skipDangerousModePermissionPrompt": true,
-  "theme": "custom:catppuccin-mocha",
   "skipAutoPermissionPrompt": true,
-  "agentPushNotifEnabled": true
+  "skipDangerousModePermissionPrompt": true,
+  "statusLine": {
+    "command": "bash /Users/luboszkosnik/.claude/statusline-command.sh",
+    "type": "command"
+  },
+  "theme": "custom:catppuccin-mocha",
+  "tui": "fullscreen"
 }
