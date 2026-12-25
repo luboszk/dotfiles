@@ -16,8 +16,7 @@ projects() {
         name=${dir##*/}
         # The current Apotrope checkout and the original repo coexist.
         case $name in
-            authagents-v2) name=apotrope ;;
-            apotrope) name=apotrope-src ;;
+            authagents-v2) name=apotrope-old ;;
         esac
         printf '%s\t%s\n' "${name//./_}" "$dir"
     done
