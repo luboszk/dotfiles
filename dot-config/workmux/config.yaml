@@ -5,6 +5,7 @@
 nerdfont: true            # MesloLGS Nerd Font is the terminal font
 merge_strategy: rebase
 window_placement: after_current
+status_format: false      # Catppuccin renders the status inside the rounded tab.
 
 # Worktrees live next to the repo: ~/src/<project>__worktrees/<handle>
 worktree_dir: "{project}__worktrees"
